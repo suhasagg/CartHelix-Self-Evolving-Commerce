@@ -1,7 +1,7 @@
-# AxiomCart — Self-Evolving Voice-Enabled Multi-Agent Shopping Assistant
+# CartHelix — Self-Evolving Voice-Enabled Multi-Agent Shopping Assistant
 
 ## Executive summary
-AxiomCart turns speech or text into grounded shopping assistance using a **LangGraph StateGraph**. An Orchestrator classifies the request, dispatches specialized Product and Support capabilities, and a Synthesizer produces one answer. The Product Agent uses catalog RAG; Support is grounded in policy knowledge. `MemorySaver` checkpoints graph state by `thread_id`. Checkout-like intent crosses a human approval boundary. Whisper transcription and OpenAI TTS are provider adapters; `OFFLINE_MODE=true` makes development deterministic.
+CartHelix turns speech or text into grounded shopping assistance using a **LangGraph StateGraph**. An Orchestrator classifies the request, dispatches specialized Product and Support capabilities, and a Synthesizer produces one answer. The Product Agent uses catalog RAG; Support is grounded in policy knowledge. `MemorySaver` checkpoints graph state by `thread_id`. Checkout-like intent crosses a human approval boundary. Whisper transcription and OpenAI TTS are provider adapters; `OFFLINE_MODE=true` makes development deterministic.
 
 ## Architecture
 ```mermaid
@@ -44,7 +44,7 @@ flowchart LR
 <details open>
 <summary>Static architecture diagrams (available if Mermaid is not supported)</summary>
 
-![Original AxiomCart agent architecture](docs/graphics/recursive-ai/01-agent-architecture.svg)
+![Original CartHelix agent architecture](docs/graphics/recursive-ai/01-agent-architecture.svg)
 
 ![Recursive AI control plane and evaluation loop](docs/graphics/recursive-ai/02-recursive-evolution.svg)
 
@@ -197,7 +197,7 @@ python train_agent.py --promote
 python train_agent.py --rollback 0
 python -m pytest tests/test_catalog.py tests/test_evolution.py -q
 ```
-Set AXIOMCART_POLICY_PATH to a writable persistent volume, consistently for serving and training, or use --policy-path for isolated experiments. Missing state uses weight zero. Invalid state fails rather than silently accepting a corrupt strategy. Rollback creates a new version and preserves history.
+Set CARTHELIX_POLICY_PATH (legacy AXIOMCART_POLICY_PATH remains supported) to a writable persistent volume, consistently for serving and training, or use --policy-path for isolated experiments. Missing state uses weight zero. Invalid state fails rather than silently accepting a corrupt strategy. Rollback creates a new version and preserves history.
 
 Optional model proposal: set OPENAI_API_KEY and run python train_agent.py --llm-model YOUR_SUPPORTED_MODEL with the existing requirements installed. Choose a model supporting JSON object mode. Provider failure aborts without promotion. To persist an independently checked run, add --promote.
 
@@ -241,7 +241,7 @@ Google integration references: [Google Ads reporting](https://developers.google.
 
 ### 01. Voice shopping sequence
 
-![AxiomCart_Voice_Shopping_Assistant: Voice shopping sequence](docs/graphics/google-ads/01-system-architecture.svg)
+![CartHelix: Voice shopping sequence](docs/graphics/google-ads/01-system-architecture.svg)
 
 **Concept and architecture.** Voice input passes through the same authorization and grounding boundaries as text.
 
@@ -255,7 +255,7 @@ Google integration references: [Google Ads reporting](https://developers.google.
 
 ### 02. Catalog compatibility graph
 
-![AxiomCart_Voice_Shopping_Assistant: Catalog compatibility graph](docs/graphics/google-ads/02-knowledge-graph.svg)
+![CartHelix: Catalog compatibility graph](docs/graphics/google-ads/02-knowledge-graph.svg)
 
 **Concept and architecture.** Proposed typed product relationship layer supplements existing vector catalog RAG.
 
@@ -269,7 +269,7 @@ Google integration references: [Google Ads reporting](https://developers.google.
 
 ### 03. Mixed intent fan-out
 
-![AxiomCart_Voice_Shopping_Assistant: Mixed intent fan-out](docs/graphics/google-ads/03-agent-workflow.svg)
+![CartHelix: Mixed intent fan-out](docs/graphics/google-ads/03-agent-workflow.svg)
 
 **Concept and architecture.** Mixed requests require both outputs; policy and product evidence remain distinct.
 
@@ -283,7 +283,7 @@ Google integration references: [Google Ads reporting](https://developers.google.
 
 ### 04. Merchant feed normalization
 
-![AxiomCart_Voice_Shopping_Assistant: Merchant feed normalization](docs/graphics/google-ads/04-data-pipeline.svg)
+![CartHelix: Merchant feed normalization](docs/graphics/google-ads/04-data-pipeline.svg)
 
 **Concept and architecture.** Proposed feed mapping must reconcile variants, availability and currency.
 
@@ -297,7 +297,7 @@ Google integration references: [Google Ads reporting](https://developers.google.
 
 ### 05. Voice backpressure timeline
 
-![AxiomCart_Voice_Shopping_Assistant: Voice backpressure timeline](docs/graphics/google-ads/05-governance.svg)
+![CartHelix: Voice backpressure timeline](docs/graphics/google-ads/05-governance.svg)
 
 **Concept and architecture.** Cancel downstream work when speech sessions end; do not claim existing streaming support.
 
@@ -311,7 +311,7 @@ Google integration references: [Google Ads reporting](https://developers.google.
 
 ### 06. Checkout approval boundary
 
-![AxiomCart_Voice_Shopping_Assistant: Checkout approval boundary](docs/graphics/google-ads/06-evaluation.svg)
+![CartHelix: Checkout approval boundary](docs/graphics/google-ads/06-evaluation.svg)
 
 **Concept and architecture.** Never treat spoken intent or retrieved price as payment authorization; no Ads mutations.
 
@@ -325,7 +325,7 @@ Google integration references: [Google Ads reporting](https://developers.google.
 
 ### 07. Grounding decision table
 
-![AxiomCart_Voice_Shopping_Assistant: Grounding decision table](docs/graphics/google-ads/07-use-case.svg)
+![CartHelix: Grounding decision table](docs/graphics/google-ads/07-use-case.svg)
 
 **Concept and architecture.** Separate ranking from authoritative inventory and policy verification.
 
@@ -339,7 +339,7 @@ Google integration references: [Google Ads reporting](https://developers.google.
 
 ### 08. Shopping campaign context
 
-![AxiomCart_Voice_Shopping_Assistant: Shopping campaign context](docs/graphics/google-ads/08-cloud-deployment.svg)
+![CartHelix: Shopping campaign context](docs/graphics/google-ads/08-cloud-deployment.svg)
 
 **Concept and architecture.** Read-only Ads context is a proposed extension; no ads targeting or purchase actions.
 
@@ -353,7 +353,7 @@ Google integration references: [Google Ads reporting](https://developers.google.
 
 ### 09. Spoken product example
 
-![AxiomCart_Voice_Shopping_Assistant: Spoken product example](docs/graphics/google-ads/09-domain-controls.svg)
+![CartHelix: Spoken product example](docs/graphics/google-ads/09-domain-controls.svg)
 
 **Concept and architecture.** Only recommend accessories supported by catalog facts; ask when camera model is ambiguous.
 
@@ -367,7 +367,7 @@ Google integration references: [Google Ads reporting](https://developers.google.
 
 ### 10. Voice and RAG evaluation
 
-![AxiomCart_Voice_Shopping_Assistant: Voice and RAG evaluation](docs/graphics/google-ads/10-domain-validation.svg)
+![CartHelix: Voice and RAG evaluation](docs/graphics/google-ads/10-domain-validation.svg)
 
 **Concept and architecture.** Use synthetic speech and catalog fixtures; no measured service-level results claimed.
 
@@ -387,7 +387,7 @@ Independent proposed adaptations; no live Meta integration, official affiliation
 
 ### 01. Voice-to-catalog request
 
-![AxiomCart_Voice_Shopping_Assistant: Voice-to-catalog request](docs/graphics/meta-facebook/01-voice-to-catalog-request.svg)
+![CartHelix: Voice-to-catalog request](docs/graphics/meta-facebook/01-voice-to-catalog-request.svg)
 
 **Concept and step-by-step workflow:** Transcribe voice, resolve exact product variant, retrieve candidates and verify catalog facts before speech synthesis.
 
@@ -399,7 +399,7 @@ Independent proposed adaptations; no live Meta integration, official affiliation
 
 ### 02. Catalog compatibility relations
 
-![AxiomCart_Voice_Shopping_Assistant: Catalog compatibility relations](docs/graphics/meta-facebook/02-catalog-compatibility-relations.svg)
+![CartHelix: Catalog compatibility relations](docs/graphics/meta-facebook/02-catalog-compatibility-relations.svg)
 
 **Concept and step-by-step workflow:** Use explicit product-to-accessory compatibility facts to verify candidate suggestions; store listing mapping separately from authoritative stock.
 
@@ -411,7 +411,7 @@ Independent proposed adaptations; no live Meta integration, official affiliation
 
 ### 03. Product and support synchronization
 
-![AxiomCart_Voice_Shopping_Assistant: Product and support synchronization](docs/graphics/meta-facebook/03-product-and-support-synchronization.svg)
+![CartHelix: Product and support synchronization](docs/graphics/meta-facebook/03-product-and-support-synchronization.svg)
 
 **Concept and step-by-step workflow:** Route catalog and policy tasks independently and wait for both outputs; preserve distinct evidence before synthesis.
 
@@ -423,7 +423,7 @@ Independent proposed adaptations; no live Meta integration, official affiliation
 
 ### 04. Retailer catalog sync
 
-![AxiomCart_Voice_Shopping_Assistant: Retailer catalog sync](docs/graphics/meta-facebook/04-retailer-catalog-sync.svg)
+![CartHelix: Retailer catalog sync](docs/graphics/meta-facebook/04-retailer-catalog-sync.svg)
 
 **Concept and step-by-step workflow:** Read approved catalog metadata, reconcile item and variant identifiers, currency, region and update timestamp with store inventory.
 
@@ -435,7 +435,7 @@ Independent proposed adaptations; no live Meta integration, official affiliation
 
 ### 05. Voice-to-business handoff
 
-![AxiomCart_Voice_Shopping_Assistant: Voice-to-business handoff](docs/graphics/meta-facebook/05-voice-to-business-handoff.svg)
+![CartHelix: Voice-to-business handoff](docs/graphics/meta-facebook/05-voice-to-business-handoff.svg)
 
 **Concept and step-by-step workflow:** If user wants contact, show exact retailer account and drafted message, obtain explicit confirmation, and hand off through approved business channel only.
 
@@ -447,7 +447,7 @@ Independent proposed adaptations; no live Meta integration, official affiliation
 
 ### 06. Checkout and inventory boundary
 
-![AxiomCart_Voice_Shopping_Assistant: Checkout and inventory boundary](docs/graphics/meta-facebook/06-checkout-and-inventory-boundary.svg)
+![CartHelix: Checkout and inventory boundary](docs/graphics/meta-facebook/06-checkout-and-inventory-boundary.svg)
 
 **Concept and step-by-step workflow:** Revalidate authoritative stock and price before binding user decision to exact cart; order initiation remains separate from product suggestion.
 
@@ -459,7 +459,7 @@ Independent proposed adaptations; no live Meta integration, official affiliation
 
 ### 07. Voice shopping decision checks
 
-![AxiomCart_Voice_Shopping_Assistant: Voice shopping decision checks](docs/graphics/meta-facebook/07-voice-shopping-decision-checks.svg)
+![CartHelix: Voice shopping decision checks](docs/graphics/meta-facebook/07-voice-shopping-decision-checks.svg)
 
 **Concept and step-by-step workflow:** Check each factual and authorization dimension independently before speaking a response or preparing action.
 
@@ -471,7 +471,7 @@ Independent proposed adaptations; no live Meta integration, official affiliation
 
 ### 08. Voice commerce validation
 
-![AxiomCart_Voice_Shopping_Assistant: Voice commerce validation](docs/graphics/meta-facebook/08-voice-commerce-validation.svg)
+![CartHelix: Voice commerce validation](docs/graphics/meta-facebook/08-voice-commerce-validation.svg)
 
 **Concept and step-by-step workflow:** Use synthetic voice prompts and catalog/return-policy fixtures, script model/provider outputs and inspect actual action state.
 
@@ -491,7 +491,7 @@ These are independent adaptation designs, not claims of internal Amazon architec
 
 ### 01. Voice ingress and intent
 
-![AxiomCart_Voice_Shopping_Assistant: Voice ingress and intent](docs/graphics/amazon-aws/01-voice-ingress-and-intent.svg)
+![CartHelix: Voice ingress and intent](docs/graphics/amazon-aws/01-voice-ingress-and-intent.svg)
 
 **Concept and step-by-step workflow:** Transcribe speech, resolve exact item or policy intent, call correct specialist and speak verified answer. Clarify uncertain model numbers.
 
@@ -503,7 +503,7 @@ These are independent adaptation designs, not claims of internal Amazon architec
 
 ### 02. Product compatibility path
 
-![AxiomCart_Voice_Shopping_Assistant: Product compatibility path](docs/graphics/amazon-aws/02-product-compatibility-path.svg)
+![CartHelix: Product compatibility path](docs/graphics/amazon-aws/02-product-compatibility-path.svg)
 
 **Concept and step-by-step workflow:** Resolve exact product variant, retrieve candidates and verify compatibility through explicit attributes/edges rather than embedding similarity.
 
@@ -515,7 +515,7 @@ These are independent adaptation designs, not claims of internal Amazon architec
 
 ### 03. Parallel product and policy fan-in
 
-![AxiomCart_Voice_Shopping_Assistant: Parallel product and policy fan-in](docs/graphics/amazon-aws/03-parallel-product-and-policy-fan-in.svg)
+![CartHelix: Parallel product and policy fan-in](docs/graphics/amazon-aws/03-parallel-product-and-policy-fan-in.svg)
 
 **Concept and step-by-step workflow:** Dispatch independent specialists, wait for both required outputs, keep citations separate and synthesize only supported claims.
 
@@ -527,7 +527,7 @@ These are independent adaptation designs, not claims of internal Amazon architec
 
 ### 04. Cart approval and stock refresh
 
-![AxiomCart_Voice_Shopping_Assistant: Cart approval and stock refresh](docs/graphics/amazon-aws/04-cart-approval-and-stock-refresh.svg)
+![CartHelix: Cart approval and stock refresh](docs/graphics/amazon-aws/04-cart-approval-and-stock-refresh.svg)
 
 **Concept and step-by-step workflow:** Re-read stock and price before approval; display items and total, bind decision to exact cart and revalidate on resume.
 
@@ -539,7 +539,7 @@ These are independent adaptation designs, not claims of internal Amazon architec
 
 ### 05. Voice session reliability
 
-![AxiomCart_Voice_Shopping_Assistant: Voice session reliability](docs/graphics/amazon-aws/05-voice-session-reliability.svg)
+![CartHelix: Voice session reliability](docs/graphics/amazon-aws/05-voice-session-reliability.svg)
 
 **Concept and step-by-step workflow:** Record session and deadline, cancel superseded requests, retry only safe reads and resume from scoped checkpoint.
 
@@ -551,7 +551,7 @@ These are independent adaptation designs, not claims of internal Amazon architec
 
 ### 06. Shopping agent evaluation
 
-![AxiomCart_Voice_Shopping_Assistant: Shopping agent evaluation](docs/graphics/amazon-aws/06-shopping-agent-evaluation.svg)
+![CartHelix: Shopping agent evaluation](docs/graphics/amazon-aws/06-shopping-agent-evaluation.svg)
 
 **Concept and step-by-step workflow:** Script voice and catalog responses, score intent, exact variant, evidence and side effects independently.
 

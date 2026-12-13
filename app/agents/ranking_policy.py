@@ -20,7 +20,7 @@ def validate_policy(policy):
 
 class PolicyStore:
     def __init__(self,path=None):
-        self.path=Path(path or os.getenv("AXIOMCART_POLICY_PATH",str(POLICY)))
+        self.path=Path(path or os.getenv("CARTHELIX_POLICY_PATH") or os.getenv("AXIOMCART_POLICY_PATH",str(POLICY)))
 
     def load(self):
         try:

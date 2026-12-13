@@ -3,7 +3,7 @@ from app.core.models import ChatRequest
 from app.agents.graph import build_graph
 from app.voice.pipeline import VoicePipeline
 import tempfile, os
-app=FastAPI(title='AxiomCart Voice Shopping Assistant',version='1.0.0')
+app=FastAPI(title='CartHelix Voice Shopping Assistant',version='1.0.0')
 graph=build_graph(); voice=VoicePipeline()
 @app.get('/health')
 def health(): return {'status':'ok'}
