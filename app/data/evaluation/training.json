@@ -1,0 +1,18 @@
+[
+  {
+    "query": "cheap ANC",
+    "expected_sku": "AX-200"
+  },
+  {
+    "query": "noise cancelling headphones",
+    "expected_sku": "AX-100"
+  },
+  {
+    "query": "travel charger",
+    "expected_sku": "AX-300"
+  },
+  {
+    "query": "espresso machine",
+    "expected_sku": null
+  }
+]

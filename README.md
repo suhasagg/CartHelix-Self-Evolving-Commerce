@@ -1,4 +1,4 @@
-# AxiomCart — Voice-Enabled Multi-Agent Shopping Assistant
+# AxiomCart — Self-Evolving Voice-Enabled Multi-Agent Shopping Assistant
 
 ## Executive summary
 AxiomCart turns speech or text into grounded shopping assistance using a **LangGraph StateGraph**. An Orchestrator classifies the request, dispatches specialized Product and Support capabilities, and a Synthesizer produces one answer. The Product Agent uses catalog RAG; Support is grounded in policy knowledge. `MemorySaver` checkpoints graph state by `thread_id`. Checkout-like intent crosses a human approval boundary. Whisper transcription and OpenAI TTS are provider adapters; `OFFLINE_MODE=true` makes development deterministic.
@@ -121,6 +121,95 @@ For real voice, set `OFFLINE_MODE=false` and `OPENAI_API_KEY`. Never commit keys
 
 ## Discussion prompts
 Explanation of why a graph is preferable to a single mega-agent; how reducers avoid races in parallel branches; how you resume an interrupted graph safely; how approval binds to a specific cart snapshot; why RAG cannot be authoritative for price; how you stop catalog prompt injection; how checkpoint retention interacts with privacy; how voice streaming changes backpressure/cancellation; how you measure retrieval separately from generation; and how you migrate embedding models without downtime.
+
+
+
+## Recursive self-improving commerce intelligence
+
+### Executive summary
+The self-evolving edition retains the original LangGraph application, voice adapters, API contracts, catalog and support data, checkout-like approval behavior and architecture galleries. A separate offline control plane learns a bounded product-ranking policy from reviewed labels. It does not fine-tune model weights, rewrite code or grant transaction permissions. The deterministic optimizer needs no model key; an optional OpenAI adapter proposes the same constrained policy.
+
+### Architecture
+```mermaid
+flowchart LR
+  U[Voice or text] --> O[Existing orchestrator]
+  O --> P[Product agent]
+  O --> S[Support agent]
+  P --> R[Adaptive catalog retriever]
+  C[(Original catalog)] --> R
+  V[(Active versioned policy)] --> R
+  R --> Y[Existing synthesizer]
+  S --> Y
+  Y --> A[Response / existing approval boundary]
+  subgraph Control_plane[Offline evolution control plane]
+    F[Reviewed feedback labels] --> E[Recursive evolution engine]
+    E --> G[Deterministic or LLM proposal]
+    G --> T[Training evaluator]
+    T --> Q[Validation regression gate]
+    Q -->|Accept next incumbent| E
+    E -->|Final selection| H[Held-out regression gate]
+    H -->|Explicit CLI promotion| W[Atomic versioned policy store]
+    W --> V
+  end
+```
+
+### Control plane vs data plane
+The Product Agent calls CatalogRetriever.search as before. The retriever reads the active policy on each search; atomic file replacement avoids partially read JSON. The offline CLI is the only writer. The optimizer has no checkout, payment, messaging, external action or source-code mutation tools. Production multi-writer deployment requires transactional CAS or locking; the local store is intentionally single-writer.
+
+### Recursive algorithm and evaluation
+1. Generate nearby bounded budget weights, optionally starting with one schema-validated LLM proposal.
+2. Evaluate top-1 SKU accuracy on reviewed training labels. A null SKU means abstain.
+3. Accept only strict training improvement, non-decreasing validation accuracy and no previously correct validation case becoming incorrect.
+4. Reuse the accepted candidate as the incumbent for the next iteration; stop at a plateau or iteration budget.
+5. Evaluate a separate holdout only after selection; reject any holdout regression.
+6. Dry-run by default; explicit promotion persists the selected policy and audit report. Future requests read it automatically.
+
+The score is lexical relevance plus budget_weight / (1 + price / 100) only for explicit budget intent. Zero-relevance products are excluded. Product facts remain unchanged. This is preference ranking, not a hard price ceiling or live inventory verification.
+
+### Learning memory and feedback
+The supplied training, validation and holdout files are disjoint synthetic reviewed labels over the three original SKUs. They demonstrate a mechanism, not real conversion lift or broad generalization. Collect consented feedback, redact personal data, review labels and refresh independent holdouts for production. The optional LLM sees reviewed training failures only, never held-out labels, private transcripts or privileged data.
+
+### Example
+For "cheap ANC", AX-100 and AX-200 tie at baseline. A positive budget weight favors AX-200; ordinary headphone and charger queries retain their rankings. Unrelated "espresso machine" abstains. The fixtures are designed for 3/4 baseline and 4/4 selected accuracy per split; run the CLI to verify. These are not production measurements.
+
+### Run locally
+```bash
+python train_agent.py
+python train_agent.py --promote
+python train_agent.py --rollback 0
+python -m pytest tests/test_catalog.py tests/test_evolution.py -q
+```
+Set AXIOMCART_POLICY_PATH to a writable persistent volume, consistently for serving and training, or use --policy-path for isolated experiments. Missing state uses weight zero. Invalid state fails rather than silently accepting a corrupt strategy. Rollback creates a new version and preserves history.
+
+Optional model proposal: set OPENAI_API_KEY and run python train_agent.py --llm-model YOUR_SUPPORTED_MODEL with the existing requirements installed. Choose a model supporting JSON object mode. Provider failure aborts without promotion. To persist an independently checked run, add --promote.
+
+### Reliability, safety and observability
+Candidate count, iterations and model timeout are bounded. No training runs on the serving request path. Reports record baseline, candidate metrics, chosen policy, holdout gate and promotion status. Serialize training and rollback commands. Production requires fresh holdouts, signed artifacts, durable registry, shadow traffic, canaries and rollback. Transaction authorization remains unchanged and the existing checkout is demo-only. Original mixed-intent routing limitations remain unchanged.
+
+### Repository additions
+```text
+app/rag/catalog.py              Adaptive catalog ranking
+app/agents/ranking_policy.py    Validation, versioned persistence and rollback
+app/agents/evaluator.py         Objective evaluation and regression gate
+app/agents/evolution.py         Recursive optimization
+app/agents/llm_proposer.py      Optional model-generated policy
+app/data/evaluation/            Training, validation and holdout fixtures
+train_agent.py                  Dry-run, promotion and rollback CLI
+tests/test_evolution.py         Regression and persistence tests
+.github/workflows/evolution.yml Offline evaluation CI
+```
+
+### Principal-level design decisions / ADRs
+- ADR-007: Optimize bounded policies, not executable code.
+- ADR-008: Objective evaluation, not model confidence, is the acceptance authority.
+- ADR-009: Separate training, regression validation and final holdout.
+- ADR-010: Versioned, atomic, reversible promotion outside request execution.
+- ADR-011: Never evolve transaction privileges, catalog facts or privacy rules.
+- ADR-012: Deterministic baseline with optional independently checked LLM proposals.
+
+### Production evolution roadmap
+Extend this evaluator/proposer contract to query expansion, routing, support-grounded prompts and voice understanding only after task-specific metrics, checkpoint isolation and fresh evaluation data are available. Add tenant-scoped feedback, a distributed registry, shadow and canary rollouts. These are future work; the implemented learning loop optimizes product ranking.
+
 
 ## Google Ads engineering — repository-specific visual design gallery
 

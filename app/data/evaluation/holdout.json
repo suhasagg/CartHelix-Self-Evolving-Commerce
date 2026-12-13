@@ -1,0 +1,18 @@
+[
+  {
+    "query": "budget ANC",
+    "expected_sku": "AX-200"
+  },
+  {
+    "query": "multipoint headphones",
+    "expected_sku": "AX-100"
+  },
+  {
+    "query": "65W travel charger",
+    "expected_sku": "AX-300"
+  },
+  {
+    "query": "microwave oven",
+    "expected_sku": null
+  }
+]

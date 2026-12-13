@@ -1,0 +1,18 @@
+[
+  {
+    "query": "affordable ANC",
+    "expected_sku": "AX-200"
+  },
+  {
+    "query": "wireless headphones",
+    "expected_sku": "AX-100"
+  },
+  {
+    "query": "USB C GaN charger",
+    "expected_sku": "AX-300"
+  },
+  {
+    "query": "laptop stand",
+    "expected_sku": null
+  }
+]
