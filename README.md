@@ -6,42 +6,49 @@ AxiomCart turns speech or text into grounded shopping assistance using a **LangG
 ## Architecture
 ```mermaid
 flowchart LR
-  U[Web/Mobile/Voice] --> GW[API Gateway / Auth / Rate Limit]
-  GW --> V[Voice ingress]
-  V --> STT[Whisper STT]
-  GW --> O[LangGraph Orchestrator]
+  U["Web/Mobile/Voice"] --> GW["API Gateway / Auth / Rate Limit"]
+  GW --> V["Voice ingress"]
+  V --> STT["Whisper STT"]
+  GW --> O["LangGraph Orchestrator"]
   STT --> O
-  O -->|product| PA[Product Agent]
-  O -->|support| SA[Support Agent]
-  O -->|mixed / fan-out| PA
-  O -->|mixed / fan-out| SA
-  PA --> R[RAG Retrieval]
-  R --> VS[(Vector index)]
-  R --> CAT[(Catalog / Inventory)]
-  SA --> KB[(Support KB)]
-  PA --> HITL{Approval gate}
-  HITL -->|approved| CO[Checkout Saga]
-  HITL -->|denied| SYN[Synthesizer]
+  O -->|"product"| PA["Product Agent"]
+  O -->|"support"| SA["Support Agent"]
+  O -->|"mixed / fan-out"| PA
+  O -->|"mixed / fan-out"| SA
+  PA --> R["RAG Retrieval"]
+  R --> VS[("Vector index")]
+  R --> CAT[("Catalog / Inventory")]
+  SA --> KB[("Support KB")]
+  PA --> HITL{"Approval gate"}
+  HITL -->|"approved"| CO["Checkout Saga"]
+  HITL -->|"denied"| SYN["Synthesizer"]
   SA --> SYN
   PA --> SYN
   CO --> SYN
-  SYN --> TTS[OpenAI TTS]
+  SYN --> TTS["OpenAI TTS"]
   SYN --> GW
   TTS --> U
-  O <--> CP[(Checkpoint Store)]
-  O --> OBS[Traces / Metrics / Audit]
-  subgraph EVO["Recursive AI control plane (offline)"]
-    FB[Reviewed feedback labels] --> RE[Recursive Evolution Engine]
-    RE --> PR[Bounded policy proposal]
-    PR --> EV[Training and validation evaluator]
-    EV -->|accepted candidate| RE
-    RE -->|final candidate| HG[Independent holdout gate]
-    HG -->|explicit promotion| PS[(Versioned ranking policy)]
+  O <--> CP[("Checkpoint Store")]
+  O --> OBS["Traces / Metrics / Audit"]
+  subgraph EVO ["Recursive AI control plane (offline)"]
+    FB["Reviewed feedback labels"] --> RE["Recursive Evolution Engine"]
+    RE --> PR["Bounded policy proposal"]
+    PR --> EV["Training and validation evaluator"]
+    EV -->|"accepted candidate"| RE
+    RE -->|"final candidate"| HG["Independent holdout gate"]
+    HG -->|"explicit promotion"| PS[("Versioned ranking policy")]
   end
   PS -.-> R
 ```
 
-[Original architecture SVG fallback](docs/graphics/recursive-ai/01-agent-architecture.svg) · [Recursive AI SVG fallback](docs/graphics/recursive-ai/02-recursive-evolution.svg)
+<details open>
+<summary>Static architecture diagrams (available if Mermaid is not supported)</summary>
+
+![Original AxiomCart agent architecture](docs/graphics/recursive-ai/01-agent-architecture.svg)
+
+![Recursive AI control plane and evaluation loop](docs/graphics/recursive-ai/02-recursive-evolution.svg)
+
+</details>
 
 ### Control plane vs data plane
 The **data plane** serves conversations: STT, routing, retrieval, agent execution, synthesis and TTS. The **control plane** owns prompt/tool versions, model routing policy, evaluation datasets, safety policy, catalog index promotion, tenant configuration, rollout gates and cost budgets. Keeping them separate lets operators change policy without coupling it to request execution.
@@ -141,28 +148,28 @@ The self-evolving edition retains the original LangGraph application, voice adap
 ### Architecture
 ```mermaid
 flowchart LR
-  U[Voice or text] --> O[Existing orchestrator]
-  O --> P[Product agent]
-  O --> S[Support agent]
-  P --> R[Adaptive catalog retriever]
-  C[(Original catalog)] --> R
-  V[(Active versioned policy)] --> R
-  R --> Y[Existing synthesizer]
+  U["Voice or text"] --> O["Existing orchestrator"]
+  O --> P["Product agent"]
+  O --> S["Support agent"]
+  P --> R["Adaptive catalog retriever"]
+  C[("Original catalog")] --> R
+  V[("Active versioned policy")] --> R
+  R --> Y["Existing synthesizer"]
   S --> Y
-  Y --> A[Response / existing approval boundary]
-  subgraph Control_plane["Offline evolution control plane"]
-    F[Reviewed feedback labels] --> E[Recursive evolution engine]
-    E --> G[Deterministic or LLM proposal]
-    G --> T[Training evaluator]
-    T --> Q[Validation regression gate]
-    Q -->|Accept next incumbent| E
-    E -->|Final selection| H[Held-out regression gate]
-    H -->|Explicit CLI promotion| W[Atomic versioned policy store]
+  Y --> A["Response / existing approval boundary"]
+  subgraph Control_plane ["Offline evolution control plane"]
+    F["Reviewed feedback labels"] --> E["Recursive evolution engine"]
+    E --> G["Deterministic or LLM proposal"]
+    G --> T["Training evaluator"]
+    T --> Q["Validation regression gate"]
+    Q -->|"Accept next incumbent"| E
+    E -->|"Final selection"| H["Held-out regression gate"]
+    H -->|"Explicit CLI promotion"| W["Atomic versioned policy store"]
     W --> V
   end
 ```
 
-[Static SVG fallback](docs/graphics/recursive-ai/02-recursive-evolution.svg)
+[Open the static recursive AI architecture diagram](docs/graphics/recursive-ai/02-recursive-evolution.svg)
 
 ### Control plane vs data plane
 The Product Agent calls CatalogRetriever.search as before. The retriever reads the active policy on each search; atomic file replacement avoids partially read JSON. The offline CLI is the only writer. The optimizer has no checkout, payment, messaging, external action or source-code mutation tools. Production multi-writer deployment requires transactional CAS or locking; the local store is intentionally single-writer.
