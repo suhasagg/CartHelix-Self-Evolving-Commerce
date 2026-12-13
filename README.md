@@ -4,14 +4,7 @@
 AxiomCart turns speech or text into grounded shopping assistance using a **LangGraph StateGraph**. An Orchestrator classifies the request, dispatches specialized Product and Support capabilities, and a Synthesizer produces one answer. The Product Agent uses catalog RAG; Support is grounded in policy knowledge. `MemorySaver` checkpoints graph state by `thread_id`. Checkout-like intent crosses a human approval boundary. Whisper transcription and OpenAI TTS are provider adapters; `OFFLINE_MODE=true` makes development deterministic.
 
 ## Architecture
-![AxiomCart agent architecture](docs/graphics/recursive-ai/01-agent-architecture.svg)
-
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/recursive-ai/01-agent-architecture.svg)
-
-<details>
-<summary>Mermaid diagram source (copyable text)</summary>
-
-```text
+```mermaid
 flowchart LR
   U[Web/Mobile/Voice] --> GW[API Gateway / Auth / Rate Limit]
   GW --> V[Voice ingress]
@@ -37,9 +30,18 @@ flowchart LR
   TTS --> U
   O <--> CP[(Checkpoint Store)]
   O --> OBS[Traces / Metrics / Audit]
+  subgraph EVO["Recursive AI control plane (offline)"]
+    FB[Reviewed feedback labels] --> RE[Recursive Evolution Engine]
+    RE --> PR[Bounded policy proposal]
+    PR --> EV[Training and validation evaluator]
+    EV -->|accepted candidate| RE
+    RE -->|final candidate| HG[Independent holdout gate]
+    HG -->|explicit promotion| PS[(Versioned ranking policy)]
+  end
+  PS -.-> R
 ```
 
-</details>
+[Original architecture SVG fallback](docs/graphics/recursive-ai/01-agent-architecture.svg) · [Recursive AI SVG fallback](docs/graphics/recursive-ai/02-recursive-evolution.svg)
 
 ### Control plane vs data plane
 The **data plane** serves conversations: STT, routing, retrieval, agent execution, synthesis and TTS. The **control plane** owns prompt/tool versions, model routing policy, evaluation datasets, safety policy, catalog index promotion, tenant configuration, rollout gates and cost budgets. Keeping them separate lets operators change policy without coupling it to request execution.
@@ -131,22 +133,13 @@ For real voice, set `OFFLINE_MODE=false` and `OPENAI_API_KEY`. Never commit keys
 ## Discussion prompts
 Explanation of why a graph is preferable to a single mega-agent; how reducers avoid races in parallel branches; how you resume an interrupted graph safely; how approval binds to a specific cart snapshot; why RAG cannot be authoritative for price; how you stop catalog prompt injection; how checkpoint retention interacts with privacy; how voice streaming changes backpressure/cancellation; how you measure retrieval separately from generation; and how you migrate embedding models without downtime.
 
-
-
 ## Recursive self-improving commerce intelligence
 
 ### Executive summary
 The self-evolving edition retains the original LangGraph application, voice adapters, API contracts, catalog and support data, checkout-like approval behavior and architecture galleries. A separate offline control plane learns a bounded product-ranking policy from reviewed labels. It does not fine-tune model weights, rewrite code or grant transaction permissions. The deterministic optimizer needs no model key; an optional OpenAI adapter proposes the same constrained policy.
 
 ### Architecture
-![Recursive AI evolution architecture](docs/graphics/recursive-ai/02-recursive-evolution.svg)
-
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/recursive-ai/02-recursive-evolution.svg)
-
-<details>
-<summary>Mermaid diagram source (copyable text)</summary>
-
-```text
+```mermaid
 flowchart LR
   U[Voice or text] --> O[Existing orchestrator]
   O --> P[Product agent]
@@ -157,7 +150,7 @@ flowchart LR
   R --> Y[Existing synthesizer]
   S --> Y
   Y --> A[Response / existing approval boundary]
-  subgraph Control_plane[Offline evolution control plane]
+  subgraph Control_plane["Offline evolution control plane"]
     F[Reviewed feedback labels] --> E[Recursive evolution engine]
     E --> G[Deterministic or LLM proposal]
     G --> T[Training evaluator]
@@ -169,7 +162,7 @@ flowchart LR
   end
 ```
 
-</details>
+[Static SVG fallback](docs/graphics/recursive-ai/02-recursive-evolution.svg)
 
 ### Control plane vs data plane
 The Product Agent calls CatalogRetriever.search as before. The retriever reads the active policy on each search; atomic file replacement avoids partially read JSON. The offline CLI is the only writer. The optimizer has no checkout, payment, messaging, external action or source-code mutation tools. Production multi-writer deployment requires transactional CAS or locking; the local store is intentionally single-writer.
@@ -243,8 +236,6 @@ Google integration references: [Google Ads reporting](https://developers.google.
 
 ![AxiomCart_Voice_Shopping_Assistant: Voice shopping sequence](docs/graphics/google-ads/01-system-architecture.svg)
 
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/google-ads/01-system-architecture.svg)
-
 **Concept and architecture.** Voice input passes through the same authorization and grounding boundaries as text.
 
 **How to read it.** Read from left to right; preserve evidence and state across stages. Components: Spoken query; Speech-to-text; Intent router; Product and support retrieval; Speech response.
@@ -258,8 +249,6 @@ Google integration references: [Google Ads reporting](https://developers.google.
 ### 02. Catalog compatibility graph
 
 ![AxiomCart_Voice_Shopping_Assistant: Catalog compatibility graph](docs/graphics/google-ads/02-knowledge-graph.svg)
-
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/google-ads/02-knowledge-graph.svg)
 
 **Concept and architecture.** Proposed typed product relationship layer supplements existing vector catalog RAG.
 
@@ -275,8 +264,6 @@ Google integration references: [Google Ads reporting](https://developers.google.
 
 ![AxiomCart_Voice_Shopping_Assistant: Mixed intent fan-out](docs/graphics/google-ads/03-agent-workflow.svg)
 
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/google-ads/03-agent-workflow.svg)
-
 **Concept and architecture.** Mixed requests require both outputs; policy and product evidence remain distinct.
 
 **How to read it.** Branches are separate inputs or analyses that must be reconciled downstream. Components: Shopping request; Product agent; Support agent; Synthesizer.
@@ -290,8 +277,6 @@ Google integration references: [Google Ads reporting](https://developers.google.
 ### 04. Merchant feed normalization
 
 ![AxiomCart_Voice_Shopping_Assistant: Merchant feed normalization](docs/graphics/google-ads/04-data-pipeline.svg)
-
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/google-ads/04-data-pipeline.svg)
 
 **Concept and architecture.** Proposed feed mapping must reconcile variants, availability and currency.
 
@@ -307,8 +292,6 @@ Google integration references: [Google Ads reporting](https://developers.google.
 
 ![AxiomCart_Voice_Shopping_Assistant: Voice backpressure timeline](docs/graphics/google-ads/05-governance.svg)
 
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/google-ads/05-governance.svg)
-
 **Concept and architecture.** Cancel downstream work when speech sessions end; do not claim existing streaming support.
 
 **How to read it.** Read from left to right; preserve evidence and state across stages. Components: Audio ingress; Transcription deadline; Agent timeout; Cancel stale response; Stream final audio.
@@ -322,8 +305,6 @@ Google integration references: [Google Ads reporting](https://developers.google.
 ### 06. Checkout approval boundary
 
 ![AxiomCart_Voice_Shopping_Assistant: Checkout approval boundary](docs/graphics/google-ads/06-evaluation.svg)
-
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/google-ads/06-evaluation.svg)
 
 **Concept and architecture.** Never treat spoken intent or retrieved price as payment authorization; no Ads mutations.
 
@@ -339,8 +320,6 @@ Google integration references: [Google Ads reporting](https://developers.google.
 
 ![AxiomCart_Voice_Shopping_Assistant: Grounding decision table](docs/graphics/google-ads/07-use-case.svg)
 
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/google-ads/07-use-case.svg)
-
 **Concept and architecture.** Separate ranking from authoritative inventory and policy verification.
 
 **How to read it.** Compare the individual criteria; cells are not numerical measurements. Components: Catalog relevance; Stock freshness; Compatibility proof; Policy citation; Price verification; Abstain if unknown.
@@ -354,8 +333,6 @@ Google integration references: [Google Ads reporting](https://developers.google.
 ### 08. Shopping campaign context
 
 ![AxiomCart_Voice_Shopping_Assistant: Shopping campaign context](docs/graphics/google-ads/08-cloud-deployment.svg)
-
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/google-ads/08-cloud-deployment.svg)
 
 **Concept and architecture.** Read-only Ads context is a proposed extension; no ads targeting or purchase actions.
 
@@ -371,8 +348,6 @@ Google integration references: [Google Ads reporting](https://developers.google.
 
 ![AxiomCart_Voice_Shopping_Assistant: Spoken product example](docs/graphics/google-ads/09-domain-controls.svg)
 
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/google-ads/09-domain-controls.svg)
-
 **Concept and architecture.** Only recommend accessories supported by catalog facts; ask when camera model is ambiguous.
 
 **How to read it.** Read from left to right; preserve evidence and state across stages. Components: Find compatible lens; Transcribe query; Retrieve camera model; Check compatibility; Speak recommendation.
@@ -386,8 +361,6 @@ Google integration references: [Google Ads reporting](https://developers.google.
 ### 10. Voice and RAG evaluation
 
 ![AxiomCart_Voice_Shopping_Assistant: Voice and RAG evaluation](docs/graphics/google-ads/10-domain-validation.svg)
-
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/google-ads/10-domain-validation.svg)
 
 **Concept and architecture.** Use synthetic speech and catalog fixtures; no measured service-level results claimed.
 
@@ -409,8 +382,6 @@ Independent proposed adaptations; no live Meta integration, official affiliation
 
 ![AxiomCart_Voice_Shopping_Assistant: Voice-to-catalog request](docs/graphics/meta-facebook/01-voice-to-catalog-request.svg)
 
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/meta-facebook/01-voice-to-catalog-request.svg)
-
 **Concept and step-by-step workflow:** Transcribe voice, resolve exact product variant, retrieve candidates and verify catalog facts before speech synthesis.
 
 **Diagram reading guide:** Spoken question → Speech transcription → Product intent → Catalog evidence → Spoken answer. Arrows indicate proposed processing or dependency relationships, not proof of causality.
@@ -422,8 +393,6 @@ Independent proposed adaptations; no live Meta integration, official affiliation
 ### 02. Catalog compatibility relations
 
 ![AxiomCart_Voice_Shopping_Assistant: Catalog compatibility relations](docs/graphics/meta-facebook/02-catalog-compatibility-relations.svg)
-
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/meta-facebook/02-catalog-compatibility-relations.svg)
 
 **Concept and step-by-step workflow:** Use explicit product-to-accessory compatibility facts to verify candidate suggestions; store listing mapping separately from authoritative stock.
 
@@ -437,8 +406,6 @@ Independent proposed adaptations; no live Meta integration, official affiliation
 
 ![AxiomCart_Voice_Shopping_Assistant: Product and support synchronization](docs/graphics/meta-facebook/03-product-and-support-synchronization.svg)
 
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/meta-facebook/03-product-and-support-synchronization.svg)
-
 **Concept and step-by-step workflow:** Route catalog and policy tasks independently and wait for both outputs; preserve distinct evidence before synthesis.
 
 **Diagram reading guide:** Mixed voice query → Product agent; Mixed voice query → Support agent; Product agent → Grounded synthesis; Support agent → Grounded synthesis. Arrows indicate proposed processing or dependency relationships, not proof of causality.
@@ -450,8 +417,6 @@ Independent proposed adaptations; no live Meta integration, official affiliation
 ### 04. Retailer catalog sync
 
 ![AxiomCart_Voice_Shopping_Assistant: Retailer catalog sync](docs/graphics/meta-facebook/04-retailer-catalog-sync.svg)
-
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/meta-facebook/04-retailer-catalog-sync.svg)
 
 **Concept and step-by-step workflow:** Read approved catalog metadata, reconcile item and variant identifiers, currency, region and update timestamp with store inventory.
 
@@ -465,8 +430,6 @@ Independent proposed adaptations; no live Meta integration, official affiliation
 
 ![AxiomCart_Voice_Shopping_Assistant: Voice-to-business handoff](docs/graphics/meta-facebook/05-voice-to-business-handoff.svg)
 
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/meta-facebook/05-voice-to-business-handoff.svg)
-
 **Concept and step-by-step workflow:** If user wants contact, show exact retailer account and drafted message, obtain explicit confirmation, and hand off through approved business channel only.
 
 **Diagram reading guide:** Voice inquiry → Resolve chosen retailer → Prepare draft → Confirm recipient and text → Manual or approved handoff. Arrows indicate proposed processing or dependency relationships, not proof of causality.
@@ -478,8 +441,6 @@ Independent proposed adaptations; no live Meta integration, official affiliation
 ### 06. Checkout and inventory boundary
 
 ![AxiomCart_Voice_Shopping_Assistant: Checkout and inventory boundary](docs/graphics/meta-facebook/06-checkout-and-inventory-boundary.svg)
-
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/meta-facebook/06-checkout-and-inventory-boundary.svg)
 
 **Concept and step-by-step workflow:** Revalidate authoritative stock and price before binding user decision to exact cart; order initiation remains separate from product suggestion.
 
@@ -493,8 +454,6 @@ Independent proposed adaptations; no live Meta integration, official affiliation
 
 ![AxiomCart_Voice_Shopping_Assistant: Voice shopping decision checks](docs/graphics/meta-facebook/07-voice-shopping-decision-checks.svg)
 
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/meta-facebook/07-voice-shopping-decision-checks.svg)
-
 **Concept and step-by-step workflow:** Check each factual and authorization dimension independently before speaking a response or preparing action.
 
 **Diagram reading guide:** Independent dimensions: Speech intent; Variant match; Compatibility fact; Current price; Policy citation; Handoff permission. No measured values are implied.
@@ -506,8 +465,6 @@ Independent proposed adaptations; no live Meta integration, official affiliation
 ### 08. Voice commerce validation
 
 ![AxiomCart_Voice_Shopping_Assistant: Voice commerce validation](docs/graphics/meta-facebook/08-voice-commerce-validation.svg)
-
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/meta-facebook/08-voice-commerce-validation.svg)
 
 **Concept and step-by-step workflow:** Use synthetic voice prompts and catalog/return-policy fixtures, script model/provider outputs and inspect actual action state.
 
@@ -529,8 +486,6 @@ These are independent adaptation designs, not claims of internal Amazon architec
 
 ![AxiomCart_Voice_Shopping_Assistant: Voice ingress and intent](docs/graphics/amazon-aws/01-voice-ingress-and-intent.svg)
 
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/amazon-aws/01-voice-ingress-and-intent.svg)
-
 **Concept and step-by-step workflow:** Transcribe speech, resolve exact item or policy intent, call correct specialist and speak verified answer. Clarify uncertain model numbers.
 
 **Diagram reading guide:** Spoken request → Speech adapter → Typed intent → Product or support → Spoken grounded answer. Arrows show the conceptual processing order; parallel branches, alternative paths and checks follow the workflow explanation.
@@ -542,8 +497,6 @@ These are independent adaptation designs, not claims of internal Amazon architec
 ### 02. Product compatibility path
 
 ![AxiomCart_Voice_Shopping_Assistant: Product compatibility path](docs/graphics/amazon-aws/02-product-compatibility-path.svg)
-
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/amazon-aws/02-product-compatibility-path.svg)
 
 **Concept and step-by-step workflow:** Resolve exact product variant, retrieve candidates and verify compatibility through explicit attributes/edges rather than embedding similarity.
 
@@ -557,8 +510,6 @@ These are independent adaptation designs, not claims of internal Amazon architec
 
 ![AxiomCart_Voice_Shopping_Assistant: Parallel product and policy fan-in](docs/graphics/amazon-aws/03-parallel-product-and-policy-fan-in.svg)
 
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/amazon-aws/03-parallel-product-and-policy-fan-in.svg)
-
 **Concept and step-by-step workflow:** Dispatch independent specialists, wait for both required outputs, keep citations separate and synthesize only supported claims.
 
 **Diagram reading guide:** Mixed shopping request → Product RAG → Support policy RAG → Synthesis barrier → Cited response. Arrows show the conceptual processing order; parallel branches, alternative paths and checks follow the workflow explanation.
@@ -570,8 +521,6 @@ These are independent adaptation designs, not claims of internal Amazon architec
 ### 04. Cart approval and stock refresh
 
 ![AxiomCart_Voice_Shopping_Assistant: Cart approval and stock refresh](docs/graphics/amazon-aws/04-cart-approval-and-stock-refresh.svg)
-
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/amazon-aws/04-cart-approval-and-stock-refresh.svg)
 
 **Concept and step-by-step workflow:** Re-read stock and price before approval; display items and total, bind decision to exact cart and revalidate on resume.
 
@@ -585,8 +534,6 @@ These are independent adaptation designs, not claims of internal Amazon architec
 
 ![AxiomCart_Voice_Shopping_Assistant: Voice session reliability](docs/graphics/amazon-aws/05-voice-session-reliability.svg)
 
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/amazon-aws/05-voice-session-reliability.svg)
-
 **Concept and step-by-step workflow:** Record session and deadline, cancel superseded requests, retry only safe reads and resume from scoped checkpoint.
 
 **Diagram reading guide:** Thread identity → Checkpoint → Provider timeout → Resume or clarify → Final audio. Arrows show the conceptual processing order; parallel branches, alternative paths and checks follow the workflow explanation.
@@ -598,8 +545,6 @@ These are independent adaptation designs, not claims of internal Amazon architec
 ### 06. Shopping agent evaluation
 
 ![AxiomCart_Voice_Shopping_Assistant: Shopping agent evaluation](docs/graphics/amazon-aws/06-shopping-agent-evaluation.svg)
-
-[Open SVG directly](https://raw.githubusercontent.com/suhasagg/AxiomCart-Self-Evolving-Commerce/main/docs/graphics/amazon-aws/06-shopping-agent-evaluation.svg)
 
 **Concept and step-by-step workflow:** Script voice and catalog responses, score intent, exact variant, evidence and side effects independently.
 
